@@ -23,7 +23,7 @@ app.add_middleware(
 async def health():
     return {
         "status": "ok",
-        "llm_configured": bool(config.ANTHROPIC_API_KEY),
+        "llm_configured": bool(config.GEMINI_API_KEY),
         "search_provider": "tavily" if config.TAVILY_API_KEY else "duckduckgo",
     }
 
@@ -35,8 +35,8 @@ async def analyze(
     url: str | None = Form(None),               # when input_type == "url"
     file: UploadFile | None = File(None),       # when input_type == "pdf" or "image"
 ):
-    if not config.ANTHROPIC_API_KEY:
-        raise HTTPException(500, "Server is missing ANTHROPIC_API_KEY.")
+    if not config.GEMINI_API_KEY:
+        raise HTTPException(500, "Server is missing GEMINI_API_KEY.")
 
     # 1. Input -> plain text
     original = await extractors.extract(input_type, text, url, file)

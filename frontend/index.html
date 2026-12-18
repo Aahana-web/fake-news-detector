@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verity - check a news claim</title>
+  <meta name="description" content="Paste text, a link, a PDF or a screenshot and see whether the claim holds up against trusted sources.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-head">
+    <a class="brand" href="./">Verity</a>
+    <p class="status" id="status" data-state="checking" title="">
+      <span class="dot" aria-hidden="true"></span>
+      <span id="status-text">Connecting to server</span>
+    </p>
+  </header>
+
+  <main>
+    <section class="workbench">
+      <div class="intake">
+        <h1>Check a claim before you share it</h1>
+        <p class="lede">Paste text, a link, a PDF or a screenshot. Verity searches the web and shows which sources back the claim up and which don't. Any language works.</p>
+
+        <form id="form" novalidate>
+          <div class="field">
+            <label for="input-type">What do you want to check?</label>
+            <select id="input-type" name="input_type">
+              <option value="text">Text</option>
+              <option value="url">Link to an article</option>
+              <option value="pdf">PDF file</option>
+              <option value="image">Image or screenshot</option>
+            </select>
+          </div>
+
+          <div class="field" id="field-text">
+            <label for="text-input">Paste the news</label>
+            <textarea id="text-input" rows="8" placeholder="Paste a headline, a forwarded message or a whole article"></textarea>
+          </div>
+
+          <div class="field" id="field-url" hidden>
+            <label for="url-input">Link to the article</label>
+            <input id="url-input" type="url" inputmode="url" placeholder="https://example.com/article" autocomplete="off">
+          </div>
+
+          <div class="field" id="field-file" hidden>
+            <span class="label" id="file-label">Choose a file</span>
+            <label class="dropzone" id="dropzone" for="file-input">
+              <span class="dz-main" id="dz-main">Choose a file</span>
+              <span class="dz-sub" id="dz-sub">or drop it here. Up to 10 MB.</span>
+              <span class="dz-file" id="dz-file" hidden></span>
+            </label>
+            <input id="file-input" class="visually-hidden" type="file" aria-labelledby="file-label">
+          </div>
+
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+
+          <button type="submit" id="submit-btn" class="primary">Check this claim</button>
+        </form>
+      </div>
+
+      <aside class="instrument" id="instrument" data-tone="idle" aria-live="polite">
+        <svg id="gauge" viewBox="0 0 300 165" role="img" aria-label="Truth meter, from fake on the left to true on the right">
+          <g id="arcs"></g>
+          <g id="needle" class="needle">
+            <line x1="150" y1="150" x2="62" y2="150"></line>
+            <circle cx="150" cy="150" r="8"></circle>
+          </g>
+        </svg>
+        <div class="scale" aria-hidden="true"><span>Fake</span><span>True</span></div>
+
+        <p class="score"><span id="score-num">--</span><span class="out-of"> out of 100</span></p>
+        <p class="stamp" id="stamp" hidden></p>
+        <p class="verdict" id="verdict">Your result will appear here.</p>
+        <p class="confidence" id="confidence" hidden></p>
+        <p class="busy" id="busy" hidden></p>
+      </aside>
+    </section>
+
+    <section class="details" id="details" hidden>
+      <section class="block">
+        <h2>What the text claims</h2>
+        <p class="serif" id="summary"></p>
+      </section>
+
+      <section class="block" id="translation" hidden>
+        <h2 id="translation-title">Translated to English</h2>
+        <div class="translation-grid">
+          <div class="pane">
+            <h3 id="orig-title">Original</h3>
+            <p class="serif" id="orig-text"></p>
+          </div>
+          <div class="pane">
+            <h3>English</h3>
+            <p class="serif" id="eng-text"></p>
+          </div>
+        </div>
+        <p class="note">Only the first part of each text is shown here. The whole text was checked.</p>
+      </section>
+
+      <section class="block">
+        <h2>Claim by claim</h2>
+        <ul class="claims" id="claims"></ul>
+      </section>
+
+      <section class="block" id="flags-block" hidden>
+        <h2>Warning signs in the text</h2>
+        <ul class="flags" id="flags"></ul>
+      </section>
+
+      <section class="block">
+        <h2>Why this verdict</h2>
+        <p class="serif reasoning" id="reasoning"></p>
+      </section>
+
+      <section class="block">
+        <h2>Where Verity looked</h2>
+        <div class="tiers">
+          <section class="tier tier-most">
+            <h3>Most trusted <span class="count" id="count-most"></span></h3>
+            <ul class="source-list" id="list-most"></ul>
+          </section>
+          <section class="tier tier-least">
+            <h3>Least trusted <span class="count" id="count-least"></span></h3>
+            <ul class="source-list" id="list-least"></ul>
+          </section>
+        </div>
+
+        <div class="tiers tiers-minor">
+          <section class="tier">
+            <h3>Moderately trusted <span class="count" id="count-mod"></span></h3>
+            <ul class="source-list" id="list-mod"></ul>
+          </section>
+          <section class="tier">
+            <h3>Not rated <span class="count" id="count-unrated"></span></h3>
+            <ul class="source-list" id="list-unrated"></ul>
+          </section>
+        </div>
+
+        <p class="note" id="queries"></p>
+      </section>
+
+      <button type="button" class="secondary" id="again-btn">Check something else</button>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p>Verity can be wrong. Read the sources yourself before you rely on a result.</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
